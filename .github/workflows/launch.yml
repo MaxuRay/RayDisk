@@ -1,0 +1,45 @@
+name: OneRay 2027 launch
+on:
+  push:
+    branches: [launch-2027]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'MaxuRay/RayDisk'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: MaxuRay/RayDisk
+    steps:
+      - name: Verify all three assets and publish the audited revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = '0bba7014098a907568d1e20dc679729d66f43065'
+          for f in RayDisk-2.6.4-source.zip RayDisk-2.6.4-win-x64.zip SHA256SUMS.txt; do
+            gh api --jq .content "repos/$GH_REPO/contents/release/$f?ref=$GITHUB_SHA" | base64 --decode > "$f"
+          done
+          sha256sum --check <<'HASHES'
+          522668a8f7ae93bdd1aecf045bd1f71c3e5a478208465b6c1809684c977654df  RayDisk-2.6.4-source.zip
+          a4f6bbe5c5c81bab16f2e1c9cd10d5f5771d7f516f1ce50e84bc4aa61c575f44  RayDisk-2.6.4-win-x64.zip
+          fb4f6b9a4a71936b3c0734389847592041dccb4ec88b35ce004885437171c775  SHA256SUMS.txt
+          HASHES
+          cat > notes.md <<'NOTES'
+          **2027 元旦 · OneRay Series 首发纪念版**  
+          *OneRay Series · New Year’s Day 2027 · Commemorative Launch Edition*
+          
+          磁盘健康、占用诊断与安全弹出。  
+          Check drive health and diagnose safe-eject issues.
+          
+          - **Windows x64** · 下载并完整解压 / Download and extract `RayDisk-2.6.4-win-x64.zip`
+          - **源码 / Source** · `RayDisk-2.6.4-source.zip`
+          - **校验 / Verify** · `SHA256SUMS.txt`
+          
+          [使用说明 / Setup](https://github.com/MaxuRay/RayDisk/blob/v2.6.4/source/README.md) · [升级日志 / Changelog](https://github.com/MaxuRay/RayDisk/blob/v2.6.4/source/CHANGELOG.md) · [许可 / Terms](https://github.com/MaxuRay/RayDisk/blob/v2.6.4/USAGE.md) · [OneRay Series](https://app.maxr.work/)
+          
+          © 2026–2027 Maxr · 源码可见，保留权利。官方运行包可免费用于个人和工作场景。品牌和图标单独保留权利。  
+          Source available, rights reserved. Official binaries are free for personal use and work. Brand and icon rights reserved separately.
+          NOTES
+          gh release create 'v2.6.4' RayDisk-2.6.4-source.zip RayDisk-2.6.4-win-x64.zip SHA256SUMS.txt --target '0bba7014098a907568d1e20dc679729d66f43065' --title '睿存 2.6.4 · 2027 元旦 · OneRay Series 首发纪念版' --notes-file notes.md --latest
